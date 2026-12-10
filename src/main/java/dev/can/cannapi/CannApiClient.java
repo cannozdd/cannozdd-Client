@@ -45,8 +45,11 @@ public final class CannApiClient implements ClientModInitializer {
     public static int accent = 0xFFB58CFF;
     public static float hudScale = 1.0f;
 
-    private static final int[] DEFAULT_X = {8, 8, 8, 8, -1, -1, -1};
-    private static final int[] DEFAULT_Y = {8, 37, 66, 95, -1, 8, -1};
+    public static final String[] HUD_NAMES = {"FPS", "Coordinates", "CPS", "Keystrokes", "Armor", "Effects", "Target HUD", "Crosshair", "Ping", "Speed", "Direction", "Biome", "Clock", "Server", "Dimension", "Health", "Hunger", "Saturation", "Held Item", "Durability", "Memory", "Java", "Weather", "World Time", "Yaw", "Pitch", "Session", "Totems", "Potions", "Watermark"};
+    public static final boolean[] HUD_ENABLED = new boolean[30];
+    private static final long SESSION_START = System.currentTimeMillis();
+    private static final int[] DEFAULT_X = {8,8,8,8,-1,-1,-1,-1,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8};
+    private static final int[] DEFAULT_Y = {8,37,66,95,-1,8,-1,-1,124,153,182,211,240,269,298,327,356,385,414,443,472,501,530,559,588,617,646,675,704,733};
     private static final int[] HUD_X = DEFAULT_X.clone();
     private static final int[] HUD_Y = DEFAULT_Y.clone();
     private static final float[][] TRAIL_COLORS = {
@@ -126,15 +129,63 @@ public final class CannApiClient implements ClientModInitializer {
 
     public static boolean isHudEnabled(int id) {
         return switch (id) {
-            case 0 -> fps;
-            case 1 -> coordinates;
-            case 2 -> cps;
-            case 3 -> keystrokes;
-            case 4 -> armor;
-            case 5 -> effects;
-            case 6 -> targetHud || targetInfo;
-            default -> false;
+            case 0 -> fps; case 1 -> coordinates; case 2 -> cps; case 3 -> keystrokes;
+            case 4 -> armor; case 5 -> effects; case 6 -> targetHud || targetInfo;
+            default -> id >= 7 && id < HUD_ENABLED.length && HUD_ENABLED[id];
         };
+    }
+
+    public static void setHudEnabled(int id, boolean value) {
+        if (id < 0 || id >= HUD_ENABLED.length) return;
+        switch (id) {
+            case 0 -> fps = value; case 1 -> coordinates = value; case 2 -> cps = value;
+            case 3 -> keystrokes = value; case 4 -> armor = value; case 5 -> effects = value;
+            case 6 -> { targetHud = value; targetInfo = value; }
+            default -> HUD_ENABLED[id] = value;
+        }
+        saveSettings();
+    }
+
+    public static String hudValue(int id) {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        if (mc.player == null || mc.world == null) return HUD_NAMES[id];
+        return switch (id) {
+            case 8 -> "PING  " + (mc.getNetworkHandler() != null && mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid()) != null ? mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid()).getLatency() + " ms" : "--");
+            case 9 -> String.format("SPEED  %.2f m/s", Math.sqrt(mc.player.getVelocity().horizontalLengthSquared()) * 20.0);
+            case 10 -> "DIRECTION  " + directionName(mc.player.getYaw());
+            case 11 -> "BIOME  " + mc.world.getRegistryKey().getValue().getPath();
+            case 12 -> "CLOCK  " + java.time.LocalTime.now().withNano(0);
+            case 13 -> "SERVER  " + (mc.getCurrentServerEntry() == null ? "Singleplayer" : mc.getCurrentServerEntry().address);
+            case 14 -> "DIMENSION  " + mc.world.getRegistryKey().getValue().getPath();
+            case 15 -> String.format("HEALTH  %.1f", mc.player.getHealth());
+            case 16 -> "HUNGER  " + mc.player.getHungerManager().getFoodLevel();
+            case 17 -> String.format("SATURATION  %.1f", mc.player.getHungerManager().getSaturationLevel());
+            case 18 -> "ITEM  " + mc.player.getMainHandStack().getName().getString();
+            case 19 -> "DURABILITY  " + durabilityText(mc.player.getMainHandStack());
+            case 20 -> "MEMORY  " + (Runtime.getRuntime().totalMemory()-Runtime.getRuntime().freeMemory())/1048576L + " MB";
+            case 21 -> "JAVA  " + System.getProperty("java.version");
+            case 22 -> "WEATHER  " + (mc.world.isRaining() ? "Rain" : "Clear");
+            case 23 -> "WORLD TIME  " + (mc.world.getTimeOfDay()%24000L);
+            case 24 -> String.format("YAW  %.1f", mc.player.getYaw());
+            case 25 -> String.format("PITCH  %.1f", mc.player.getPitch());
+            case 26 -> "SESSION  " + ((System.currentTimeMillis()-SESSION_START)/60000L) + " min";
+            case 27 -> "TOTEMS  " + countItem(mc, net.minecraft.item.Items.TOTEM_OF_UNDYING);
+            case 28 -> "POTIONS  " + countPotions(mc);
+            case 29 -> "CANNAPI  1.2";
+            default -> HUD_NAMES[id];
+        };
+    }
+    private static String directionName(float yaw) {
+        float a=(yaw%360+360)%360; return a<45||a>=315?"S":a<135?"W":a<225?"N":"E";
+    }
+    private static String durabilityText(ItemStack s) {
+        return s.isEmpty()||!s.isDamageable()?"--":(s.getMaxDamage()-s.getDamage())+"/"+s.getMaxDamage();
+    }
+    private static int countItem(MinecraftClient mc, net.minecraft.item.Item item) {
+        int n=0; for(ItemStack s:mc.player.getInventory().main) if(s.isOf(item)) n+=s.getCount(); return n;
+    }
+    private static int countPotions(MinecraftClient mc) {
+        int n=0; for(ItemStack s:mc.player.getInventory().main) if(s.getItem() instanceof net.minecraft.item.PotionItem) n+=s.getCount(); return n;
     }
 
     public static int getHudX(int id, int screenWidth) {
@@ -170,11 +221,11 @@ public final class CannApiClient implements ClientModInitializer {
         p.setProperty("critSound", Boolean.toString(critSound));
         p.setProperty("critVolume", Float.toString(critVolume));
         p.setProperty("accent", Integer.toString(accent));
-        String[] names = {"fps", "coordinates", "cps", "keystrokes", "armor", "effects", "target"};
-        for (int i = 0; i < names.length; i++) {
-            p.setProperty("hud." + names[i] + ".x", Integer.toString(HUD_X[i]));
-            p.setProperty("hud." + names[i] + ".y", Integer.toString(HUD_Y[i]));
+        for (int i = 0; i < HUD_NAMES.length; i++) {
+            p.setProperty("hud." + i + ".x", Integer.toString(HUD_X[i]));
+            p.setProperty("hud." + i + ".y", Integer.toString(HUD_Y[i]));
         }
+        for (int i = 7; i < HUD_ENABLED.length; i++) p.setProperty("enabled.widget." + i, Boolean.toString(HUD_ENABLED[i]));
         p.setProperty("enabled.fps", Boolean.toString(fps));
         p.setProperty("enabled.coordinates", Boolean.toString(coordinates));
         p.setProperty("enabled.cps", Boolean.toString(cps));
@@ -210,11 +261,11 @@ public final class CannApiClient implements ClientModInitializer {
         critSound = Boolean.parseBoolean(p.getProperty("critSound", "true"));
         critVolume = MathHelper.clamp(parseFloat(p, "critVolume", 0.75f), 0.0f, 1.0f);
         accent = parseInt(p, "accent", 0xFFB58CFF);
-        String[] names = {"fps", "coordinates", "cps", "keystrokes", "armor", "effects", "target"};
-        for (int i = 0; i < names.length; i++) {
-            HUD_X[i] = parseInt(p, "hud." + names[i] + ".x", DEFAULT_X[i]);
-            HUD_Y[i] = parseInt(p, "hud." + names[i] + ".y", DEFAULT_Y[i]);
+        for (int i = 0; i < HUD_NAMES.length; i++) {
+            HUD_X[i] = parseInt(p, "hud." + i + ".x", DEFAULT_X[i]);
+            HUD_Y[i] = parseInt(p, "hud." + i + ".y", DEFAULT_Y[i]);
         }
+        for (int i = 7; i < HUD_ENABLED.length; i++) HUD_ENABLED[i] = Boolean.parseBoolean(p.getProperty("enabled.widget." + i, "false"));
         fps = Boolean.parseBoolean(p.getProperty("enabled.fps", "true"));
         coordinates = Boolean.parseBoolean(p.getProperty("enabled.coordinates", "false"));
         cps = Boolean.parseBoolean(p.getProperty("enabled.cps", "true"));
@@ -297,6 +348,7 @@ public final class CannApiClient implements ClientModInitializer {
             }
         }
 
+        if (HUD_ENABLED[7]) drawCrosshair(ctx, sw / 2, sh / 2);
         if (targetHud || targetInfo) {
             EntityHitResult hit = mc.crosshairTarget instanceof EntityHitResult e ? e : null;
             Entity entity = hit == null ? null : hit.getEntity();
@@ -326,6 +378,13 @@ public final class CannApiClient implements ClientModInitializer {
                 targetHealthSmooth = -1.0f;
             }
         }
+    }
+
+    private static void drawCrosshair(DrawContext c, int x, int y) {
+        int color = accent;
+        c.fill(x-1,y-7,x+1,y-2,color); c.fill(x-1,y+2,x+1,y+7,color);
+        c.fill(x-7,y-1,x-2,y+1,color); c.fill(x+2,y-1,x+7,y+1,color);
+        c.fill(x-1,y-1,x+1,y+1,0xFFFFFFFF);
     }
 
     private static void panel(DrawContext c, int x, int y, int w, int h) {
