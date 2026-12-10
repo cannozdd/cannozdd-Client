@@ -130,7 +130,8 @@ public final class CannApiClient implements ClientModInitializer {
             for (StatusEffectInstance effect : mc.player.getStatusEffects()) {
                 panel(ctx, ex, ey, 104, 23);
                 String name = effect.getEffectType().getName().getString();
-                String time = net.minecraft.entity.effect.StatusEffectUtil.durationToString(effect, 1.0f);
+                 int ticks = effect.getDuration();
+                String time = ticks < 0 ? "∞" : String.format("%d:%02d", ticks / 1200, (ticks / 20) % 60);
                 label(ctx, name.length() > 12 ? name.substring(0, 12) : name, ex + 6, ey + 6, 0xFFFFFFFF);
                 label(ctx, time, ex + 6, ey + 14, accent);
                 ey += 27;
