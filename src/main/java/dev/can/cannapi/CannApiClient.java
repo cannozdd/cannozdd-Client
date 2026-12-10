@@ -359,7 +359,9 @@ public final class CannApiClient implements ClientModInitializer {
         Entity entity = hit == null ? null : hit.getEntity();
         PlayerEntity target = entity instanceof PlayerEntity p ? p : null;
         if (target != null) {
-            lastTargetName = target.getName().getString();
+            String currentTargetName = target.getName().getString();
+            if (!currentTargetName.equals(lastTargetName)) targetHealthSmooth = target.getHealth();
+            lastTargetName = currentTargetName;
             targetHealthSmooth = targetHealthSmooth < 0 ? target.getHealth()
                     : MathHelper.lerp(0.24f, targetHealthSmooth, target.getHealth());
             lastTargetArmor = target.getArmor();
