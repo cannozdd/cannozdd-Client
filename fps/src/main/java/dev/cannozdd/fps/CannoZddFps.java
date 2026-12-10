@@ -33,7 +33,7 @@ public final class CannoZddFps implements ClientModInitializer {
             MinecraftClient client = MinecraftClient.getInstance();
             if (client.player == null || client.options.hudHidden) return;
 
-            String line = "CannoZDD FPS  |  " + MinecraftClient.getCurrentFps();
+            String line = "CannoZDD FPS  |  " + client.getCurrentFps();
             drawContext.drawTextWithShadow(client.textRenderer, line, 6, 6, 0xE8F0FF);
         });
     }
