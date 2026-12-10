@@ -1,24 +1,23 @@
 {
   "schemaVersion": 1,
-  "id": "cannozdd",
+  "id": "cannapi",
   "version": "${version}",
-  "name": "CANNOZDD",
-  "description": "A lightweight, visual-only HUD starter for Minecraft 1.21.",
-  "authors": ["CANNOZDD"],
+  "name": "CannAPI",
+  "description": "A configurable PvP HUD and client-side utility suite.",
+  "authors": ["Can"],
   "contact": {
+    "homepage": "https://github.com/cannozdd/cannozdd-Client",
     "sources": "https://github.com/cannozdd/cannozdd-Client"
   },
-  "license": "GPL-3.0",
+  "license": "MIT",
   "environment": "client",
   "entrypoints": {
-    "client": [
-      "dev.cannozdd.client.CANNOZDDClient"
-    ]
+    "client": ["dev.can.cannapi.CannApiClient"]
   },
   "depends": {
-    "fabricloader": ">=0.15.11",
-    "minecraft": "1.21",
-    "java": ">=21",
+    "fabricloader": ">=0.15.0",
+    "minecraft": "~1.20.1",
+    "java": ">=17",
     "fabric-api": "*"
   }
 }
