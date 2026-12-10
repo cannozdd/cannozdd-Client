@@ -6,6 +6,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.util.Identifier;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
@@ -28,7 +30,7 @@ import java.util.Properties;
 
 public final class CannApiClient implements ClientModInitializer {
     public static final String MOD_ID = "cannapi";
-    public static final String DEVELOPER = "Can";
+    public static final String DEVELOPER = "CannAPI";
 
     public static boolean targetHud = true;
     public static boolean targetInfo = true;
@@ -67,7 +69,11 @@ public final class CannApiClient implements ClientModInitializer {
     private static boolean wasRight;
     private static int trailTicks;
     private static float targetHealthSmooth = -1.0f;
+    private static float targetHudAnim = 0.0f;
     private static String lastTargetName = "";
+    private static Identifier lastTargetSkin;
+    private static int lastTargetArmor;
+    private static float lastTargetDistance;
 
     @Override
     public void onInitializeClient() {
@@ -193,7 +199,7 @@ public final class CannApiClient implements ClientModInitializer {
         return switch (id) {
             case 4 -> screenWidth / 2 + 94;
             case 5 -> screenWidth - 112;
-            case 6 -> screenWidth - 150;
+            case 6 -> screenWidth - 190;
             default -> DEFAULT_X[id];
         };
     }
@@ -202,7 +208,7 @@ public final class CannApiClient implements ClientModInitializer {
         if (HUD_Y[id] >= 0) return HUD_Y[id];
         return switch (id) {
             case 4 -> screenHeight - 54;
-            case 6 -> screenHeight / 2 + 20;
+            case 6 -> screenHeight / 2 - 38;
             default -> id >= 8 ? 8 + (id - 8) * 24 : DEFAULT_Y[id];
         };
     }
@@ -349,34 +355,61 @@ public final class CannApiClient implements ClientModInitializer {
         }
 
         if (HUD_ENABLED[7]) drawCrosshair(ctx, sw / 2, sh / 2);
-        if (targetHud || targetInfo) {
-            EntityHitResult hit = mc.crosshairTarget instanceof EntityHitResult e ? e : null;
-            Entity entity = hit == null ? null : hit.getEntity();
-            if (entity instanceof PlayerEntity player) {
-                int tx = getHudX(6, sw), ty = getHudY(6, sh);
-                String name = player.getName().getString();
-                if (!name.equals(lastTargetName)) {
-                    lastTargetName = name;
-                    targetHealthSmooth = player.getHealth();
-                }
-                targetHealthSmooth += (player.getHealth() - targetHealthSmooth) * 0.22f;
-                panel(ctx, tx, ty, 142, 56);
-                label(ctx, name, tx + 8, ty + 7, 0xFFFFFFFF);
-                if (targetHud) {
-                    float maxHealth = Math.max(1.0f, player.getMaxHealth());
-                    ctx.fill(tx + 8, ty + 24, tx + 134, ty + 31, 0xFF35313F);
-                    int barWidth = (int) (126 * MathHelper.clamp(targetHealthSmooth / maxHealth, 0.0f, 1.0f));
-                    if (barWidth > 0) {
-                        ctx.fill(tx + 8, ty + 24, tx + 8 + barWidth, ty + 31, 0xFF65D69A);
-                        ctx.fill(tx + 8, ty + 24, tx + 8 + barWidth, ty + 26, 0xFFB3FFD0);
-                    }
-                    label(ctx, String.format("%.1f HP", targetHealthSmooth), tx + 8, ty + 39, 0xFFFFFFFF);
-                }
-                if (targetInfo) label(ctx, "ARMOR " + player.getArmor(), tx + 83, ty + 39, 0xFFD6C6FF);
-            } else {
-                lastTargetName = "";
-                targetHealthSmooth = -1.0f;
+        EntityHitResult hit = mc.crosshairTarget instanceof EntityHitResult e ? e : null;
+        Entity entity = hit == null ? null : hit.getEntity();
+        PlayerEntity target = entity instanceof PlayerEntity p ? p : null;
+        if (target != null) {
+            lastTargetName = target.getName().getString();
+            targetHealthSmooth = targetHealthSmooth < 0 ? target.getHealth()
+                    : MathHelper.lerp(0.24f, targetHealthSmooth, target.getHealth());
+            lastTargetArmor = target.getArmor();
+            lastTargetDistance = target.distanceTo(mc.player);
+            if (target instanceof AbstractClientPlayerEntity remotePlayer) {
+                lastTargetSkin = remotePlayer.getSkinTexture();
             }
+            targetHudAnim = MathHelper.lerp(0.24f, targetHudAnim, 1.0f);
+        } else {
+            targetHudAnim = MathHelper.lerp(0.16f, targetHudAnim, 0.0f);
+        }
+
+        if ((targetHud || targetInfo) && targetHudAnim > 0.015f && !lastTargetName.isEmpty()) {
+            float anim = MathHelper.clamp(targetHudAnim, 0.0f, 1.0f);
+            int tx = getHudX(6, sw) + (int)((1.0f - anim) * 18.0f);
+            int ty = getHudY(6, sh);
+            int panelColor = withAlpha(0xFF11131D, anim * 0.94f);
+            int edgeColor = withAlpha(accent, anim);
+            int textColor = withAlpha(0xFFFFFFFF, anim);
+            ctx.fill(tx + 2, ty + 3, tx + 180, ty + 78, withAlpha(0xFF000000, anim * 0.38f));
+            ctx.fill(tx, ty, tx + 178, ty + 76, panelColor);
+            ctx.fill(tx, ty, tx + 178, ty + 2, edgeColor);
+            ctx.fill(tx, ty + 74, tx + 178, ty + 76, withAlpha(0xFF555064, anim));
+
+            if (lastTargetSkin != null && anim > 0.78f) {
+                ctx.fill(tx + 9, ty + 10, tx + 43, ty + 44, withAlpha(0xFF292637, anim));
+                ctx.drawTexture(lastTargetSkin, tx + 14, ty + 15, 24, 24,
+                        8, 8, 8, 8, 64, 64);
+                ctx.drawTexture(lastTargetSkin, tx + 14, ty + 15, 24, 24,
+                        40, 8, 8, 8, 64, 64);
+            }
+
+            String shownName = lastTargetName.length() > 16 ? lastTargetName.substring(0, 16) : lastTargetName;
+            label(ctx, shownName, tx + 52, ty + 10, textColor);
+            label(ctx, String.format("%.1f HP", Math.max(0.0f, targetHealthSmooth)), tx + 52, ty + 25, withAlpha(0xFFBDEFCF, anim));
+            label(ctx, "ARMOR  " + lastTargetArmor, tx + 52, ty + 41, withAlpha(0xFFD9C8FF, anim));
+            label(ctx, String.format("%.1fm", lastTargetDistance), tx + 133, ty + 41, withAlpha(0xFFB6B0C3, anim));
+
+            if (targetHud) {
+                ctx.fill(tx + 9, ty + 56, tx + 169, ty + 63, withAlpha(0xFF35313F, anim));
+                int barWidth = (int)(160 * MathHelper.clamp(targetHealthSmooth / 20.0f, 0.0f, 1.0f));
+                if (barWidth > 0) {
+                    ctx.fill(tx + 9, ty + 56, tx + 9 + barWidth, ty + 63, withAlpha(0xFF5BD895, anim));
+                    ctx.fill(tx + 9, ty + 56, tx + 9 + barWidth, ty + 58, withAlpha(0xFFB6FFD0, anim));
+                }
+            }
+        } else if (targetHudAnim < 0.02f) {
+            lastTargetName = "";
+            targetHealthSmooth = -1.0f;
+            lastTargetSkin = null;
         }
         for (int id = 8; id < HUD_NAMES.length; id++) {
             if (!HUD_ENABLED[id]) continue;
@@ -386,6 +419,11 @@ public final class CannApiClient implements ClientModInitializer {
             panel(ctx, x, y, w, 22);
             label(ctx, value, x + 8, y + 7, 0xFFFFFFFF);
         }
+    }
+
+    private static int withAlpha(int color, float alpha) {
+        int a = MathHelper.clamp((int)(alpha * 255.0f), 0, 255);
+        return (a << 24) | (color & 0x00FFFFFF);
     }
 
     private static void drawCrosshair(DrawContext c, int x, int y) {
