@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "cannozdd_fps",
+  "version": "${version}",
+  "name": "CannoZDD FPS",
+  "description": "A lightweight performance profile and FPS HUD mod for Minecraft 1.20.1.",
+  "authors": ["CannoZDD"],
+  "contact": {
+    "sources": "https://github.com/cannozdd/cannozdd-Client"
+  },
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.cannozdd.fps.CannoZddFps"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.15.0",
+    "minecraft": "1.20.1",
+    "java": ">=17",
+    "fabric-api": "*"
+  }
+}
