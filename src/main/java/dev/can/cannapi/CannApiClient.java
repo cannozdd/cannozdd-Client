@@ -49,7 +49,7 @@ public final class CannApiClient implements ClientModInitializer {
     public static final boolean[] HUD_ENABLED = new boolean[30];
     private static final long SESSION_START = System.currentTimeMillis();
     private static final int[] DEFAULT_X = {8,8,8,8,-1,-1,-1,-1,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8,8};
-    private static final int[] DEFAULT_Y = {8,37,66,95,-1,8,-1,-1,124,153,182,211,240,269,298,327,356,385,414,443,472,501,530,559,588,617,646,675,704,733};
+    private static final int[] DEFAULT_Y = {8,37,66,95,-1,8,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1};
     private static final int[] HUD_X = DEFAULT_X.clone();
     private static final int[] HUD_Y = DEFAULT_Y.clone();
     private static final float[][] TRAIL_COLORS = {
@@ -203,7 +203,7 @@ public final class CannApiClient implements ClientModInitializer {
         return switch (id) {
             case 4 -> screenHeight - 54;
             case 6 -> screenHeight / 2 + 20;
-            default -> DEFAULT_Y[id];
+            default -> id >= 8 ? 8 + (id - 8) * 24 : DEFAULT_Y[id];
         };
     }
 
