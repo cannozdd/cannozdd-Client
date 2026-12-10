@@ -30,6 +30,12 @@ public final class CannHudEditorScreen extends Screen {
             if(i==7) {
                 c.fill(x+w/2-1,y+2,x+w/2+1,y+h-2,CannApiClient.accent);
                 c.fill(x+2,y+h/2-1,x+w-2,y+h/2+1,CannApiClient.accent);
+            } else if(i==6) {
+                c.fill(x+7,y+7,x+39,y+39,0xFF292637);
+                c.drawTextWithShadow(textRenderer,"SKIN",x+12,y+19,0xFFBEB5D0);
+                c.drawTextWithShadow(textRenderer,"TARGET HUD",x+48,y+9,0xFFFFFFFF);
+                c.drawTextWithShadow(textRenderer,"20.0 HP  /  ARMOR",x+48,y+24,0xFFBDEFCF);
+                c.fill(x+48,y+43,x+w-8,y+50,0xFF5BD895);
             } else {
                 String value=i<7?CannApiClient.HUD_NAMES[i]:CannApiClient.hudValue(i);
                 if(value.length()>25)value=value.substring(0,22)+"...";
@@ -42,10 +48,10 @@ public final class CannHudEditorScreen extends Screen {
 
     private int previewWidth(int id) {
         if(id==7)return 18;
-        if(id<7)return switch(id){case 1->142;case 2->112;case 3->78;case 4->76;case 5->104;case 6->142;default->82;};
+        if(id<7)return switch(id){case 1->142;case 2->112;case 3->78;case 4->76;case 5->104;case 6->178;default->82;};
         return Math.min(220,Math.max(90,textRenderer.getWidth(CannApiClient.hudValue(id))+16));
     }
-    private int previewHeight(int id) { return id==3?78:id==4?22:id==6?56:22; }
+    private int previewHeight(int id) { return id==3?78:id==4?22:id==6?76:22; }
 
     @Override
     public boolean mouseClicked(double mx,double my,int button) {
