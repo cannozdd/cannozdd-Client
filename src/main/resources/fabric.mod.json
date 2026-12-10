@@ -4,7 +4,7 @@
   "version": "${version}",
   "name": "CannAPI",
   "description": "A configurable PvP HUD and client-side utility suite.",
-  "authors": ["Can"],
+  "authors": ["CannAPI Team"],
   "contact": {
     "homepage": "https://github.com/cannozdd/cannozdd-Client",
     "sources": "https://github.com/cannozdd/cannozdd-Client"
