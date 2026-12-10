@@ -378,6 +378,14 @@ public final class CannApiClient implements ClientModInitializer {
                 targetHealthSmooth = -1.0f;
             }
         }
+        for (int id = 8; id < HUD_NAMES.length; id++) {
+            if (!HUD_ENABLED[id]) continue;
+            String value = hudValue(id);
+            int x = getHudX(id, sw), y = getHudY(id, sh);
+            int w = Math.min(220, Math.max(76, mc.textRenderer.getWidth(value) + 16));
+            panel(ctx, x, y, w, 22);
+            label(ctx, value, x + 8, y + 7, 0xFFFFFFFF);
+        }
     }
 
     private static void drawCrosshair(DrawContext c, int x, int y) {
