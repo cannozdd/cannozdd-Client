@@ -49,7 +49,7 @@ public final class CannApiClient implements ClientModInitializer {
     private static final int[] DEFAULT_Y = {8, 37, 66, 95, -1, 8, -1};
     private static final int[] HUD_X = DEFAULT_X.clone();
     private static final int[] HUD_Y = DEFAULT_Y.clone();
-    private static final int[][] TRAIL_COLORS = {
+    private static final float[][] TRAIL_COLORS = {
             {0.12f, 1.0f, 0.28f},
             {0.15f, 0.75f, 1.0f},
             {0.75f, 0.25f, 1.0f},
